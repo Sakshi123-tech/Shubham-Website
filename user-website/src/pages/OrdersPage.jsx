@@ -8,6 +8,7 @@ const STATUS_BADGE = {
   Packed: 'bg-[#E5E7EB] text-[#141414]',
   Shipped: 'bg-[#3A462B] text-white',
   Delivered: 'bg-[#DCFCE7] text-[#166534]',
+  Returned: 'bg-[#FEE2E2] text-[#991B1B]',
 }
 
 export default function OrdersPage() {

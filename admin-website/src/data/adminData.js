@@ -12,4 +12,8 @@ export const COLOR_PRESETS = [
   { colorName: 'Beige', colorHex: '#C5B69E' },
 ]
 
-export const ORDER_STATUSES = ['Placed', 'Packed', 'Shipped', 'Delivered']
+export const ORDER_STATUSES = ['Placed', 'Packed', 'Shipped', 'Delivered', 'Returned']
+
+export const PAYMENT_STATUSES = ['Paid', 'Pay on Delivery', 'Pending', 'Refunded']
+
+export const RETURN_STATUSES = ['Requested', 'Approved', 'Picked Up', 'Refunded', 'Rejected']

@@ -19,6 +19,7 @@ const colorVariantSchema = new mongoose.Schema(
 
 const productSchema = new mongoose.Schema(
   {
+    sku: { type: String, unique: true, sparse: true, trim: true, uppercase: true },
     slug: { type: String, unique: true, sparse: true },
     name: { type: String, required: true, trim: true },
     category: {
@@ -27,6 +28,8 @@ const productSchema = new mongoose.Schema(
       required: true,
     },
     price: { type: Number, required: true, min: 0 },
+    cogs: { type: Number, min: 0 },
+    taxRate: { type: Number, min: 0, default: 18 },
     stock: { type: Number, required: true, min: 0, default: 0 },
     featured: { type: Boolean, default: false },
     rating: { type: Number, default: 4.8 },
@@ -49,5 +52,25 @@ const productSchema = new mongoose.Schema(
   },
   { timestamps: true }
 )
+
+const CATEGORY_PREFIX = {
+  kids_ergonomic: 'SC-KID',
+  pro_rain: 'SC-PRO',
+  normal_bottle: 'SC-BOT',
+}
+
+productSchema.pre('save', function (next) {
+  if (!this.sku) {
+    const prefix = CATEGORY_PREFIX[this.category] || 'SC-BAG'
+    const suffix = this._id.toString().slice(-4).toUpperCase()
+    this.sku = `${prefix}-${suffix}`
+  }
+  if (this.cogs === undefined || this.cogs === null) {
+    const rate = this.taxRate ?? 18
+    const basePrice = this.price / (1 + rate / 100)
+    this.cogs = Math.round(basePrice * 0.55)
+  }
+  next()
+})
 
 export default mongoose.model('Product', productSchema)

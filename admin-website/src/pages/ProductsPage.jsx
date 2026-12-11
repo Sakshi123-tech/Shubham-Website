@@ -132,6 +132,9 @@ export default function ProductsPage() {
                         </div>
                         <div>
                           <p className="font-semibold text-sm text-[#141414]">{product.name}</p>
+                          <p className="text-[11px] font-mono text-[#3A462B] mt-0.5">
+                            SKU: {product.sku || `SC-BAG-${String(product.id).slice(-4).toUpperCase()}`}
+                          </p>
                           <div className="flex items-center gap-2 mt-1">
                             <div className="flex items-center gap-1">
                               {product.variants?.map((v) => (

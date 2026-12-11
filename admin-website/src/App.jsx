@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage'
 import ProductsPage from './pages/ProductsPage'
 import BagFormPage from './pages/BagFormPage'
 import OrdersPage from './pages/OrdersPage'
+import ReturnsPage from './pages/ReturnsPage'
 import UsersPage from './pages/UsersPage'
 import ReviewsPage from './pages/ReviewsPage'
 
@@ -34,6 +35,7 @@ function AdminShell() {
         <Route path="/products/new" element={<BagFormPage />} />
         <Route path="/products/:id/edit" element={<BagFormPage />} />
         <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/returns" element={<ReturnsPage />} />
         <Route path="/users" element={<UsersPage />} />
         <Route path="/reviews" element={<ReviewsPage />} />
       </Routes>

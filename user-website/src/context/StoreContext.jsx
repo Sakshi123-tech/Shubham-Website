@@ -243,6 +243,17 @@ export function StoreProvider({ children }) {
     return created
   }
 
+  const requestOrderReturn = async (orderId, reason) => {
+    const data = await apiFetch(`/api/orders/my/${orderId}/return`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    })
+    const updated = normalizeOrder(data.order)
+    setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
+    showToast(`Return requested for ${updated.id}`)
+    return updated
+  }
+
   const addAddress = async (addr) => {
     const data = await apiFetch('/api/auth/addresses', {
       method: 'POST',
@@ -341,6 +352,7 @@ export function StoreProvider({ children }) {
         removeFromCart,
         clearCart,
         placeOrder,
+        requestOrderReturn,
         addReview,
         getProductReviews,
         getProductRatingStats,

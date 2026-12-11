@@ -5,6 +5,7 @@ import {
   LogOut,
   Menu,
   Package,
+  RotateCcw,
   ShoppingCart,
   Star,
   Users,
@@ -16,6 +17,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
   { to: '/products', label: 'Bags & Colors', icon: Package },
   { to: '/orders', label: 'All Orders', icon: ShoppingCart },
+  { to: '/returns', label: 'Returns', icon: RotateCcw },
   { to: '/users', label: 'Users List', icon: Users },
   { to: '/reviews', label: 'Ratings & Feedback', icon: Star },
 ]
@@ -28,6 +30,7 @@ export default function AdminLayout({ children }) {
     dashboard?.stats?.outOfStockCount ?? products.filter((p) => p.stock === 0).length
   const pendingOrdersCount =
     dashboard?.stats?.pendingOrders ?? orders.filter((o) => o.status === 'Placed').length
+  const pendingReturnsCount = dashboard?.stats?.pendingReturns ?? 0
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full justify-between bg-[#1C211B] text-[#FAF8F5] w-64 p-5">
@@ -83,6 +86,11 @@ export default function AdminLayout({ children }) {
               {to === '/orders' && pendingOrdersCount > 0 && (
                 <span className="bg-[#3A462B] text-white text-[10px] px-2 py-0.5 rounded-full font-semibold">
                   {pendingOrdersCount}
+                </span>
+              )}
+              {to === '/returns' && pendingReturnsCount > 0 && (
+                <span className="bg-[#92400E] text-white text-[10px] px-2 py-0.5 rounded-full font-semibold">
+                  {pendingReturnsCount}
                 </span>
               )}
             </NavLink>

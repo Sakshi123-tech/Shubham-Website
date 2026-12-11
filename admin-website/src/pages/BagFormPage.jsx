@@ -15,9 +15,12 @@ import {
 
 const createEmptyForm = () => ({
   id: null,
+  sku: '',
   name: '',
   category: '',
   price: '',
+  cogs: '',
+  taxRate: '',
   stock: '',
   capacity: '',
   dimensions: '',
@@ -163,6 +166,8 @@ export default function BagFormPage() {
       await saveProduct({
         ...form,
         price: Number(form.price),
+        cogs: form.cogs === '' ? undefined : Number(form.cogs),
+        taxRate: form.taxRate === '' ? 18 : Number(form.taxRate),
         stock: Math.max(0, Number(form.stock)),
         warrantyMonths: Number(form.warrantyMonths),
         replacementDays: Number(form.replacementDays),
@@ -322,6 +327,46 @@ export default function BagFormPage() {
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#141414]">
               2. Specifications & Guarantees
             </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs text-[#5A5751] mb-1.5">SKU (Optional)</label>
+                <input
+                  type="text"
+                  value={form.sku}
+                  onChange={(e) => setForm({ ...form, sku: e.target.value.toUpperCase() })}
+                  placeholder="Auto-generated if blank"
+                  className="w-full border border-[#D4CFC6] rounded-lg px-3 py-2 text-xs font-mono outline-none focus:border-[#3A462B]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#5A5751] mb-1.5">
+                  COGS / Cost (₹, Optional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={form.cogs}
+                  onChange={(e) => setForm({ ...form, cogs: e.target.value })}
+                  placeholder="Auto-calculated if blank"
+                  className="w-full border border-[#D4CFC6] rounded-lg px-3 py-2 text-xs outline-none focus:border-[#3A462B]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#5A5751] mb-1.5">
+                  Tax / GST % (Optional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={form.taxRate}
+                  onChange={(e) => setForm({ ...form, taxRate: e.target.value })}
+                  placeholder="Default 18%"
+                  className="w-full border border-[#D4CFC6] rounded-lg px-3 py-2 text-xs outline-none focus:border-[#3A462B]"
+                />
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>

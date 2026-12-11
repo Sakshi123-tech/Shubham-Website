@@ -70,6 +70,19 @@ router.post('/', protect, adminOnly, async (req, res) => {
     const payload = { ...req.body }
     delete payload._id
     delete payload.id
+    if (!payload.sku || !String(payload.sku).trim()) {
+      delete payload.sku
+    }
+    if (payload.cogs === '' || payload.cogs === undefined || payload.cogs === null) {
+      delete payload.cogs
+    } else {
+      payload.cogs = Number(payload.cogs)
+    }
+    if (payload.taxRate === '' || payload.taxRate === undefined || payload.taxRate === null) {
+      payload.taxRate = 18
+    } else {
+      payload.taxRate = Number(payload.taxRate)
+    }
     if (!payload.slug && payload.name) {
       payload.slug = `${payload.name
         .toLowerCase()
@@ -91,6 +104,17 @@ router.put('/:id', protect, adminOnly, async (req, res) => {
     const payload = { ...req.body }
     delete payload._id
     delete payload.id
+    if (!payload.sku || !String(payload.sku).trim()) {
+      delete payload.sku
+    }
+    if (payload.cogs === '' || payload.cogs === undefined || payload.cogs === null) {
+      const rate = Number(payload.taxRate ?? 18)
+      const basePrice = Number(payload.price || 0) / (1 + rate / 100)
+      payload.cogs = Math.round(basePrice * 0.55)
+    } else {
+      payload.cogs = Number(payload.cogs)
+    }
+    payload.taxRate = Number(payload.taxRate ?? 18)
 
     const updated = await Product.findOneAndUpdate(query, payload, {
       new: true,

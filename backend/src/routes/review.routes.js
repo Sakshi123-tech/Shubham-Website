@@ -1,6 +1,7 @@
 import express from 'express'
 import Review from '../models/Review.js'
 import Product from '../models/Product.js'
+import Order from '../models/Order.js'
 import { adminOnly, customerOnly, protect } from '../middleware/auth.js'
 
 const router = express.Router()
@@ -35,12 +36,36 @@ router.get('/product/:productId', async (req, res) => {
   }
 })
 
-// POST /api/reviews (Authenticated customer)
+// GET /api/reviews/can-review/:productId (Only true if user purchased & order is Delivered)
+router.get('/can-review/:productId', protect, customerOnly, async (req, res) => {
+  try {
+    const deliveredOrder = await Order.findOne({
+      userId: req.user._id,
+      status: 'Delivered',
+      'items.productId': req.params.productId,
+    })
+    res.json({ canReview: Boolean(deliveredOrder) })
+  } catch (err) {
+    res.status(500).json({ message: err.message || 'Failed to check review eligibility' })
+  }
+})
+
+// POST /api/reviews (Authenticated customer — only after purchase & Delivered)
 router.post('/', protect, customerOnly, async (req, res) => {
   try {
     const { productId, rating, comment } = req.body
     if (!productId || !rating || !comment?.trim()) {
       return res.status(400).json({ message: 'Product, rating, and comment are required' })
+    }
+    const deliveredOrder = await Order.findOne({
+      userId: req.user._id,
+      status: 'Delivered',
+      'items.productId': productId,
+    })
+    if (!deliveredOrder) {
+      return res.status(403).json({
+        message: 'You can write a review only after purchasing and receiving delivery of this bag.',
+      })
     }
     const review = await Review.create({
       productId,

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -17,8 +18,10 @@ import {
   Star,
   Wrench,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { CATEGORIES } from '../data/catalog'
 import { useStore } from '../context/StoreContext'
+import { apiFetch } from '../lib/api'
 
 export default function ProductDetailPage() {
   const { id } = useParams()
@@ -26,6 +29,8 @@ export default function ProductDetailPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const {
+    user,
+    cart,
     products,
     isProductWishlisted,
     toggleWishlist,
@@ -41,6 +46,17 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1)
   const [ratingInput, setRatingInput] = useState(5)
   const [commentInput, setCommentInput] = useState('')
+  const [canReview, setCanReview] = useState(false)
+
+  useEffect(() => {
+    if (!user || !product?.id) {
+      setCanReview(false)
+      return
+    }
+    apiFetch(`/api/reviews/can-review/${product.id}`)
+      .then((res) => setCanReview(Boolean(res.canReview)))
+      .catch(() => setCanReview(false))
+  }, [user, product?.id])
 
   useEffect(() => {
     if (!product) return
@@ -72,6 +88,11 @@ export default function ProductDetailPage() {
   const images = currentVariant?.images || ['/images/pro-rain-black.png']
   const isWishlisted = isProductWishlisted(product.id)
   const isSoldOut = product.stock === 0
+  const isInCart =
+    Boolean(user) &&
+    cart.some(
+      (item) => item.productId === product.id && item.colorName === currentVariant?.colorName
+    )
   const prodReviews = getProductReviews(product.id)
   const { avg, count } = getProductRatingStats(product)
 
@@ -83,17 +104,21 @@ export default function ProductDetailPage() {
   const handleReviewSubmit = async (e) => {
     e.preventDefault()
     if (!commentInput.trim()) return
-    const ok = await addReview({
-      productId: product.id,
-      rating: ratingInput,
-      comment: commentInput.trim(),
-    })
-    if (!ok) {
-      navigate('/auth', { state: { from: location.pathname + location.search } })
-      return
+    try {
+      const ok = await addReview({
+        productId: product.id,
+        rating: ratingInput,
+        comment: commentInput.trim(),
+      })
+      if (!ok) {
+        navigate('/auth', { state: { from: location.pathname + location.search } })
+        return
+      }
+      setCommentInput('')
+      setRatingInput(5)
+    } catch (err) {
+      toast.error(err.message || 'Could not submit review')
     }
-    setCommentInput('')
-    setRatingInput(5)
   }
 
   return (
@@ -265,19 +290,30 @@ export default function ProductDetailPage() {
               </button>
             </div>
 
-            <button
-              onClick={async () => {
-                const ok = await addToCart(product.id, quantity, currentVariant.colorName)
-                if (!ok && !isSoldOut) {
-                  navigate('/auth', { state: { from: location.pathname + location.search } })
-                }
-              }}
-              disabled={isSoldOut}
-              className="flex-1 bg-[#3A462B] hover:bg-[#2D3721] text-white py-3.5 px-6 rounded-full text-xs uppercase tracking-[0.14em] font-medium flex items-center justify-center gap-2 disabled:bg-[#CFCAC2] disabled:cursor-not-allowed transition-colors cursor-pointer"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              {isSoldOut ? 'Out of Stock' : 'Add to Cart'}
-            </button>
+            {isInCart ? (
+              <button
+                type="button"
+                onClick={() => navigate('/cart')}
+                className="flex-1 bg-[#141414] hover:bg-[#3A462B] text-white py-3.5 px-6 rounded-full text-xs uppercase tracking-[0.14em] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                Go to Cart
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                onClick={async () => {
+                  const ok = await addToCart(product.id, quantity, currentVariant.colorName)
+                  if (!ok && !isSoldOut) {
+                    navigate('/auth', { state: { from: location.pathname + location.search } })
+                  }
+                }}
+                disabled={isSoldOut}
+                className="flex-1 bg-[#3A462B] hover:bg-[#2D3721] text-white py-3.5 px-6 rounded-full text-xs uppercase tracking-[0.14em] font-medium flex items-center justify-center gap-2 disabled:bg-[#CFCAC2] disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                {isSoldOut ? 'Out of Stock' : 'Add to Cart'}
+              </button>
+            )}
 
             <button
               onClick={async () => {
@@ -364,6 +400,12 @@ export default function ProductDetailPage() {
             <h3 className="font-semibold uppercase tracking-[0.12em] text-[#141414] mb-2">
               Specifications
             </h3>
+            {product.sku && (
+              <div className="flex justify-between">
+                <span className="text-[#6E6A63]">SKU / Product ID</span>
+                <span className="font-mono font-medium">{product.sku}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-[#6E6A63]">Capacity</span>
               <span className="font-medium">{product.capacity}</span>
@@ -425,52 +467,66 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          <form
-            onSubmit={handleReviewSubmit}
-            className="bg-[#F3EFEA] border border-[#E5E0D8] rounded-xl p-5 space-y-4"
-          >
-            <h3 className="text-xs font-semibold uppercase tracking-[0.14em]">
-              Write a Review
-            </h3>
-            <div>
-              <label className="block text-xs text-[#5A5751] mb-1.5">Your Rating</label>
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setRatingInput(star)}
-                    className="p-1 cursor-pointer"
-                  >
-                    <Star
-                      className={`w-5 h-5 ${
-                        star <= ratingInput ? 'fill-[#3A462B] text-[#3A462B]' : 'text-[#CFCAC2]'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs text-[#5A5751] mb-1.5">Your Feedback</label>
-              <textarea
-                rows={3}
-                value={commentInput}
-                onChange={(e) => setCommentInput(e.target.value)}
-                placeholder="Share your experience with comfort, zippers, rain cover, or bottle lock..."
-                className="w-full bg-white border border-[#E5E0D8] rounded-lg p-3 text-xs outline-none focus:border-[#3A462B]"
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-[#3A462B] hover:bg-[#2D3721] text-white py-3 rounded-full text-xs uppercase tracking-[0.14em] font-medium cursor-pointer transition-colors"
+          {canReview ? (
+            <form
+              onSubmit={handleReviewSubmit}
+              className="bg-[#F3EFEA] border border-[#E5E0D8] rounded-xl p-5 space-y-4"
             >
-              Submit Rating & Feedback
-            </button>
-          </form>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.14em]">
+                Write a Review
+              </h3>
+              <div>
+                <label className="block text-xs text-[#5A5751] mb-1.5">Your Rating</label>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRatingInput(star)}
+                      className="p-1 cursor-pointer"
+                    >
+                      <Star
+                        className={`w-5 h-5 ${
+                          star <= ratingInput ? 'fill-[#3A462B] text-[#3A462B]' : 'text-[#CFCAC2]'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-[#5A5751] mb-1.5">Your Feedback</label>
+                <textarea
+                  rows={3}
+                  value={commentInput}
+                  onChange={(e) => setCommentInput(e.target.value)}
+                  placeholder="Share your experience with comfort, zippers, rain cover, or bottle lock..."
+                  className="w-full bg-white border border-[#E5E0D8] rounded-lg p-3 text-xs outline-none focus:border-[#3A462B]"
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-[#3A462B] hover:bg-[#2D3721] text-white py-3 rounded-full text-xs uppercase tracking-[0.14em] font-medium cursor-pointer transition-colors"
+              >
+                Submit Rating & Feedback
+              </button>
+            </form>
+          ) : (
+            <div className="bg-[#F3EFEA] border border-[#E5E0D8] rounded-xl p-5 space-y-2 text-xs">
+              <p className="font-semibold uppercase tracking-[0.12em] text-[#141414] flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#3A462B]" />
+                Verified Buyers Only
+              </p>
+              <p className="text-[#5A5751] leading-relaxed">
+                {user
+                  ? 'You can rate and review this backpack once your purchase has been delivered.'
+                  : 'Please sign in and purchase this backpack. Review option opens once your order is delivered.'}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-7 divide-y divide-[#E5E0D8]">

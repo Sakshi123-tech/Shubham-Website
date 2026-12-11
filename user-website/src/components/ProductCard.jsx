@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Heart, ShoppingBag, Star } from 'lucide-react'
+import { ArrowRight, Heart, ShoppingBag, Star } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 
 export default function ProductCard({ product }) {
-  const { isProductWishlisted, toggleWishlist, addToCart, getProductRatingStats } = useStore()
+  const { user, cart, isProductWishlisted, toggleWishlist, addToCart, getProductRatingStats } =
+    useStore()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -18,6 +19,11 @@ export default function ProductCard({ product }) {
   const images = currentVariant?.images || ['/images/pro-rain-black.png']
   const isSoldOut = product.stock === 0
   const isWishlisted = isProductWishlisted(product.id)
+  const isInCart =
+    Boolean(user) &&
+    cart.some(
+      (item) => item.productId === product.id && item.colorName === currentVariant?.colorName
+    )
   const { avg, count } = getProductRatingStats(product)
 
   // TUMI-style automatic alternate image cycling while hovering
@@ -190,14 +196,24 @@ export default function ProductCard({ product }) {
             <span className="text-[11px] text-[#7A756D]">{currentVariant?.colorName}</span>
           </div>
 
-          <button
-            onClick={handleAddToCartClick}
-            disabled={isSoldOut}
-            className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#3A462B] hover:text-[#141414] disabled:text-[#A39E96] disabled:cursor-not-allowed cursor-pointer transition-colors"
-          >
-            <ShoppingBag className="w-3.5 h-3.5 stroke-[1.8]" />
-            {isSoldOut ? 'Sold Out' : 'Add to Cart'}
-          </button>
+          {isInCart ? (
+            <button
+              onClick={() => navigate('/cart')}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#141414] bg-[#EEF2EB] border border-[#3A462B] px-2.5 py-1 rounded-full hover:bg-[#3A462B] hover:text-white cursor-pointer transition-colors"
+            >
+              Go to Cart
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          ) : (
+            <button
+              onClick={handleAddToCartClick}
+              disabled={isSoldOut}
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#3A462B] hover:text-[#141414] disabled:text-[#A39E96] disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 stroke-[1.8]" />
+              {isSoldOut ? 'Sold Out' : 'Add to Cart'}
+            </button>
+          )}
         </div>
       </div>
     </div>

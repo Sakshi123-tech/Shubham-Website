@@ -4,16 +4,41 @@ import { ADMIN_TOKEN_KEY, apiFetch } from '../lib/api'
 
 const AdminContext = createContext(null)
 
+export function formatDateParts(isoValue) {
+  if (!isoValue) return { date: '—', time: '—' }
+  const dt = new Date(isoValue)
+  if (Number.isNaN(dt.getTime())) return { date: String(isoValue).slice(0, 10), time: '—' }
+  return {
+    date: dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+    time: dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+  }
+}
+
 function normalizeProduct(p) {
   return { ...p, id: p._id || p.id }
 }
 
 function normalizeOrder(o) {
+  const { date, time } = formatDateParts(o.createdAt)
   return {
     ...o,
     id: o.orderNumber || o._id,
     _id: o._id,
+    rawCreatedAt: o.createdAt,
     createdAt: o.createdAt ? String(o.createdAt).slice(0, 10) : '',
+    orderDate: date,
+    orderTime: time,
+  }
+}
+
+function normalizeReturn(r) {
+  const { date, time } = formatDateParts(r.createdAt)
+  return {
+    ...r,
+    id: r.returnNumber || r._id,
+    _id: r._id,
+    returnDate: date,
+    returnTime: time,
   }
 }
 
@@ -23,6 +48,10 @@ export function AdminProvider({ children }) {
   const [dashboard, setDashboard] = useState(null)
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
+  const [returnsData, setReturnsData] = useState({
+    stats: { totalReturns: 0, pendingPickups: 0, refundedAmount: 0, returnRate: 0 },
+    returns: [],
+  })
   const [users, setUsers] = useState([])
   const [reviews, setReviews] = useState([])
   const verifiedOnceRef = useRef(false)
@@ -42,9 +71,10 @@ export function AdminProvider({ children }) {
   }, [])
 
   const fetchDashboard = useCallback(
-    () =>
-      dedupedFetch('dashboard', async () => {
-        const dashRes = await apiFetch('/api/admin/dashboard')
+    (year) =>
+      dedupedFetch(`dashboard-${year || 'default'}`, async () => {
+        const qs = year ? `?year=${year}` : ''
+        const dashRes = await apiFetch(`/api/admin/dashboard${qs}`)
         const normalized = {
           ...dashRes,
           recentOrders: (dashRes.recentOrders || []).map(normalizeOrder),
@@ -78,6 +108,25 @@ export function AdminProvider({ children }) {
     [dedupedFetch]
   )
 
+  const fetchReturns = useCallback(
+    () =>
+      dedupedFetch('returns', async () => {
+        const retRes = await apiFetch('/api/admin/returns')
+        const normalized = {
+          stats: retRes.stats || {
+            totalReturns: 0,
+            pendingPickups: 0,
+            refundedAmount: 0,
+            returnRate: 0,
+          },
+          returns: (retRes.returns || []).map(normalizeReturn),
+        }
+        setReturnsData(normalized)
+        return normalized
+      }),
+    [dedupedFetch]
+  )
+
   const fetchUsers = useCallback(
     () =>
       dedupedFetch('users', async () => {
@@ -100,7 +149,6 @@ export function AdminProvider({ children }) {
     [dedupedFetch]
   )
 
-  // Verify session token once on app boot (no eager fetch of all pages)
   useEffect(() => {
     if (verifiedOnceRef.current) return
     verifiedOnceRef.current = true
@@ -140,6 +188,10 @@ export function AdminProvider({ children }) {
     setDashboard(null)
     setProducts([])
     setOrders([])
+    setReturnsData({
+      stats: { totalReturns: 0, pendingPickups: 0, refundedAmount: 0, returnRate: 0 },
+      returns: [],
+    })
     setUsers([])
     setReviews([])
   }
@@ -201,6 +253,30 @@ export function AdminProvider({ children }) {
     notify(`Order ${updated.id} marked as ${nextStatus}`)
   }
 
+  const updateOrderPaymentStatus = async (orderMongoId, paymentStatus) => {
+    const data = await apiFetch(`/api/orders/admin/${orderMongoId}/payment-status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ paymentStatus }),
+    })
+    const updated = normalizeOrder(data.order)
+    setOrders((prev) => prev.map((o) => (o._id === updated._id ? updated : o)))
+    notify(`Payment for ${updated.id} marked as ${paymentStatus}`)
+  }
+
+  const updateReturnStatus = async (returnMongoId, status) => {
+    const data = await apiFetch(`/api/admin/returns/${returnMongoId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    })
+    const updated = normalizeReturn(data.returnRecord)
+    setReturnsData((prev) => ({
+      ...prev,
+      returns: prev.returns.map((r) => (r._id === updated._id ? updated : r)),
+    }))
+    fetchReturns().catch(() => {})
+    notify(`Return ${updated.id} marked as ${status}`)
+  }
+
   const deleteReview = async (reviewId) => {
     await apiFetch(`/api/reviews/admin/${reviewId}`, { method: 'DELETE' })
     setReviews((prev) => prev.filter((r) => r.id !== reviewId))
@@ -218,11 +294,13 @@ export function AdminProvider({ children }) {
         dashboard,
         products,
         orders,
+        returnsData,
         users,
         reviews,
         fetchDashboard,
         fetchProducts,
         fetchOrders,
+        fetchReturns,
         fetchUsers,
         fetchReviews,
         uploadBagImages,
@@ -230,6 +308,8 @@ export function AdminProvider({ children }) {
         saveProduct,
         deleteProduct,
         updateOrderStatus,
+        updateOrderPaymentStatus,
+        updateReturnStatus,
         deleteReview,
       }}
     >

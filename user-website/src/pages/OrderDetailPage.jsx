@@ -1,13 +1,14 @@
 import React, { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, Star } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, RotateCcw, Star } from 'lucide-react'
+import { toast } from 'sonner'
 import { useStore } from '../context/StoreContext'
 
 const TIMELINE_STEPS = ['Placed', 'Packed', 'Shipped', 'Delivered']
 
 export default function OrderDetailPage() {
   const { orderId } = useParams()
-  const { orders, user, fetchMyOrders } = useStore()
+  const { orders, user, fetchMyOrders, requestOrderReturn } = useStore()
 
   useEffect(() => {
     if (user && orders.length === 0) {
@@ -61,9 +62,27 @@ export default function OrderDetailPage() {
           </p>
           <h1 className="font-display text-3xl font-semibold mt-1">Order {order.id}</h1>
         </div>
-        <span className="text-xs font-mono bg-[#F3EFEA] border border-[#E5E0D8] px-3.5 py-1.5 rounded-full">
-          Warranty Code: {order.warrantyCode}
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs font-mono bg-[#F3EFEA] border border-[#E5E0D8] px-3.5 py-1.5 rounded-full">
+            Warranty Code: {order.warrantyCode}
+          </span>
+          {order.status !== 'Returned' && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await requestOrderReturn(order.id, 'Customer initiated return')
+                } catch (err) {
+                  toast.error(err.message || 'Could not request return')
+                }
+              }}
+              className="inline-flex items-center gap-1.5 border border-[#D4CFC6] bg-white hover:border-[#991B1B] hover:text-[#991B1B] px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Return Order
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Order Status Timeline */}
@@ -162,13 +181,15 @@ export default function OrderDetailPage() {
                 <span className="text-sm font-semibold tabular-nums">
                   ₹{(item.price * item.quantity).toLocaleString('en-IN')}
                 </span>
-                <Link
-                  to={`/product/${item.productId}`}
-                  className="inline-flex items-center gap-1 border border-[#E5E0D8] hover:border-[#3A462B] px-3 py-1.5 rounded-full text-xs"
-                >
-                  <Star className="w-3.5 h-3.5" />
-                  Write Review
-                </Link>
+                {order.status === 'Delivered' && (
+                  <Link
+                    to={`/product/${item.productId}`}
+                    className="inline-flex items-center gap-1 border border-[#E5E0D8] hover:border-[#3A462B] px-3 py-1.5 rounded-full text-xs"
+                  >
+                    <Star className="w-3.5 h-3.5" />
+                    Write Review
+                  </Link>
+                )}
               </div>
             </div>
           ))}
