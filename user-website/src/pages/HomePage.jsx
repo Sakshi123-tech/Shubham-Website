@@ -4,6 +4,7 @@ import { ArrowRight, RefreshCw, ShieldCheck, Tag, Wrench } from 'lucide-react'
 import { BRAND_BENEFITS, CATEGORIES } from '../data/catalog'
 import { useStore } from '../context/StoreContext'
 import ProductCard from '../components/ProductCard'
+import FAQSection from '../components/FAQSection'
 
 const HERO_SLIDES = [
   {
@@ -239,6 +240,9 @@ export default function HomePage() {
           })}
         </div>
       </section>
+
+      {/* Section 7: FAQ Accordion */}
+      <FAQSection />
     </main>
   )
 }

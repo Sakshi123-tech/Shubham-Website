@@ -250,6 +250,11 @@ router.post('/my/:id/return', protect, customerOnly, async (req, res) => {
     if (order.status === 'Returned') {
       return res.status(400).json({ message: 'Return already requested for this order' })
     }
+    if (order.status !== 'Delivered') {
+      return res.status(400).json({
+        message: 'Return can only be requested after the order is delivered.',
+      })
+    }
 
     const ret = await ensureReturnForOrder(order, reason.trim())
     order.status = 'Returned'

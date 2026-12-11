@@ -301,12 +301,7 @@ export default function ProductDetailPage() {
               </button>
             ) : (
               <button
-                onClick={async () => {
-                  const ok = await addToCart(product.id, quantity, currentVariant.colorName)
-                  if (!ok && !isSoldOut) {
-                    navigate('/auth', { state: { from: location.pathname + location.search } })
-                  }
-                }}
+                onClick={() => addToCart(product.id, quantity, currentVariant.colorName)}
                 disabled={isSoldOut}
                 className="flex-1 bg-[#3A462B] hover:bg-[#2D3721] text-white py-3.5 px-6 rounded-full text-xs uppercase tracking-[0.14em] font-medium flex items-center justify-center gap-2 disabled:bg-[#CFCAC2] disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
@@ -316,12 +311,7 @@ export default function ProductDetailPage() {
             )}
 
             <button
-              onClick={async () => {
-                const ok = await toggleWishlist(product.id, currentVariant.colorName)
-                if (!ok) {
-                  navigate('/auth', { state: { from: location.pathname + location.search } })
-                }
-              }}
+              onClick={() => toggleWishlist(product.id, currentVariant.colorName)}
               className="w-11 h-11 rounded-full border border-[#D4CFC6] bg-white flex items-center justify-center hover:border-[#3A462B] transition-colors cursor-pointer"
               aria-label="Add to Wishlist"
             >
@@ -543,6 +533,11 @@ export default function ProductDetailPage() {
                     {rev.verified && (
                       <span className="text-[10px] uppercase tracking-wider bg-[#EEF2EB] text-[#3A462B] px-2 py-0.5 rounded-full font-medium">
                         Verified Buyer
+                      </span>
+                    )}
+                    {rev.orderNumber && (
+                      <span className="text-[10px] font-mono bg-[#F3EFEA] border border-[#E5E0D8] text-[#5A5751] px-2 py-0.5 rounded-full">
+                        Order #{rev.orderNumber}
                       </span>
                     )}
                   </div>

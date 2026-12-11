@@ -68,6 +68,11 @@ export default function ReviewsPage() {
                 <span className="text-xs font-medium bg-[#F3EFEA] border border-[#E5E0D8] px-2.5 py-0.5 rounded-full">
                   {rev.productName}
                 </span>
+                {rev.orderNumber && (
+                  <span className="text-[11px] font-mono bg-[#FAF8F5] border border-[#E5E0D8] text-[#3A462B] px-2 py-0.5 rounded-full">
+                    Order #{rev.orderNumber}
+                  </span>
+                )}
                 <span className="text-xs text-[#7A756D]">{rev.date}</span>
               </div>
 

@@ -4,6 +4,7 @@ import { Toaster } from 'sonner'
 import { StoreProvider } from './context/StoreContext'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import AuthModal from './components/AuthModal'
 import HomePage from './pages/HomePage'
 import KidsCollectionPage from './pages/collections/KidsCollectionPage'
 import ProRainCollectionPage from './pages/collections/ProRainCollectionPage'
@@ -17,6 +18,7 @@ import OrdersPage from './pages/OrdersPage'
 import OrderDetailPage from './pages/OrderDetailPage'
 import AccountPage from './pages/AccountPage'
 import AuthPage from './pages/AuthPage'
+import PolicyPage from './pages/PolicyPage'
 
 function AppShell() {
   const [searchQuery, setSearchQuery] = useState('')
@@ -24,6 +26,7 @@ function AppShell() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#141414]">
       <Navbar searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+      <AuthModal />
 
       <div className="flex-1">
         <Routes>
@@ -51,6 +54,7 @@ function AppShell() {
           <Route path="/orders/:orderId" element={<OrderDetailPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/auth" element={<AuthPage />} />
+          <Route path="/policy" element={<PolicyPage />} />
         </Routes>
       </div>
 

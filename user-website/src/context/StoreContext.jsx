@@ -49,7 +49,21 @@ export function StoreProvider({ children }) {
   const [orders, setOrders] = useState([])
   const [reviews, setReviews] = useState([])
   const [addresses, setAddresses] = useState([])
+  const [authModal, setAuthModal] = useState({
+    open: false,
+    message: '',
+    defaultTab: 'register',
+  })
   const bootedRef = useRef(false)
+
+  const openAuthModal = useCallback((message = '', defaultTab = 'login') => {
+    setAuthModal({ open: true, message, defaultTab })
+  }, [])
+
+  const closeAuthModal = useCallback(() => {
+    sessionStorage.setItem('sc_reg_popup_seen', '1')
+    setAuthModal((prev) => ({ ...prev, open: false, message: '' }))
+  }, [])
 
   const showToast = (message, type = 'success') => {
     if (type === 'error') sonnerToast.error(message)
@@ -101,13 +115,21 @@ export function StoreProvider({ children }) {
     bootedRef.current = true
     refreshCatalog()
     const token = localStorage.getItem(USER_TOKEN_KEY)
-    if (!token) return
+    if (!token) {
+      if (sessionStorage.getItem('sc_reg_popup_seen') !== '1') {
+        openAuthModal('', 'register')
+      }
+      return
+    }
     apiFetch('/api/auth/me')
       .then((res) => hydrateUserSession(res.user))
       .catch(() => {
         localStorage.removeItem(USER_TOKEN_KEY)
+        if (sessionStorage.getItem('sc_reg_popup_seen') !== '1') {
+          openAuthModal('', 'register')
+        }
       })
-  }, [refreshCatalog, hydrateUserSession])
+  }, [refreshCatalog, hydrateUserSession, openAuthModal])
 
   const loginUser = async (email, password) => {
     const data = await apiFetch('/api/auth/login', {
@@ -155,7 +177,9 @@ export function StoreProvider({ children }) {
 
   const toggleWishlist = async (productId, colorName) => {
     if (!user) {
-      showToast('Please login first to save bags to your wishlist.', 'error')
+      const msg = 'You must login or register first to save bags to your wishlist.'
+      showToast(msg, 'error')
+      openAuthModal(msg, 'login')
       return false
     }
     const data = await apiFetch('/api/user/wishlist/toggle', {
@@ -175,7 +199,9 @@ export function StoreProvider({ children }) {
 
   const addToCart = async (productId, qty = 1, colorName) => {
     if (!user) {
-      showToast('Please login first to add bags to your cart.', 'error')
+      const msg = 'You must login or register first to add bags to your cart.'
+      showToast(msg, 'error')
+      openAuthModal(msg, 'login')
       return false
     }
     const product = products.find((p) => p.id === productId)
@@ -346,6 +372,9 @@ export function StoreProvider({ children }) {
         removeAddress,
         setDefaultAddress,
         showToast,
+        authModal,
+        openAuthModal,
+        closeAuthModal,
         toggleWishlist,
         addToCart,
         updateCartQty,

@@ -66,7 +66,7 @@ export default function OrderDetailPage() {
           <span className="text-xs font-mono bg-[#F3EFEA] border border-[#E5E0D8] px-3.5 py-1.5 rounded-full">
             Warranty Code: {order.warrantyCode}
           </span>
-          {order.status !== 'Returned' && (
+          {order.status === 'Delivered' && (
             <button
               type="button"
               onClick={async () => {

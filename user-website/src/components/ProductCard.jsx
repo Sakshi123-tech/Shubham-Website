@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Heart, ShoppingBag, Star } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 
@@ -7,7 +7,6 @@ export default function ProductCard({ product }) {
   const { user, cart, isProductWishlisted, toggleWishlist, addToCart, getProductRatingStats } =
     useStore()
   const navigate = useNavigate()
-  const location = useLocation()
 
   const variants = product.variants || []
   const [selectedColorIdx, setSelectedColorIdx] = useState(0)
@@ -76,17 +75,11 @@ export default function ProductCard({ product }) {
   const handleWishlistClick = async (e) => {
     e.preventDefault()
     e.stopPropagation()
-    const ok = await toggleWishlist(product.id, currentVariant?.colorName)
-    if (!ok) {
-      navigate('/auth', { state: { from: location.pathname } })
-    }
+    await toggleWishlist(product.id, currentVariant?.colorName)
   }
 
   const handleAddToCartClick = async () => {
-    const ok = await addToCart(product.id, 1, currentVariant?.colorName)
-    if (!ok && !isSoldOut) {
-      navigate('/auth', { state: { from: location.pathname } })
-    }
+    await addToCart(product.id, 1, currentVariant?.colorName)
   }
 
   return (
