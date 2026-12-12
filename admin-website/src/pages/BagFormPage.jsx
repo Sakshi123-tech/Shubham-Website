@@ -672,6 +672,10 @@ export default function BagFormPage() {
                         <img
                           src={resolveImageUrl(img.url)}
                           alt=""
+                          onError={(e) => {
+                            e.currentTarget.onerror = null
+                            e.currentTarget.src = '/images/pro-rain-black.png'
+                          }}
                           className="w-full h-full object-contain p-2"
                         />
                       </div>

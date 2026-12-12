@@ -144,6 +144,10 @@ export default function ProductDetailPage() {
             <img
               src={images[activeImage] || images[0]}
               alt={`${product.name} — ${currentVariant.colorName}`}
+              onError={(e) => {
+                e.currentTarget.onerror = null
+                e.currentTarget.src = '/images/pro-rain-black.png'
+              }}
               className="w-full h-full object-contain p-8 sm:p-12 transition-all duration-300"
             />
 
@@ -185,7 +189,15 @@ export default function ProductDetailPage() {
                     : 'border-[#E5E0D8] hover:border-[#141414]'
                 }`}
               >
-                <img src={img} alt="" className="w-full h-full object-contain" />
+                <img
+                  src={img}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = '/images/pro-rain-black.png'
+                  }}
+                  className="w-full h-full object-contain"
+                />
               </button>
             ))}
           </div>

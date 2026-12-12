@@ -127,6 +127,10 @@ export default function ProductsPage() {
                           <img
                             src={primaryImg}
                             alt={product.name}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null
+                              e.currentTarget.src = '/images/pro-rain-black.png'
+                            }}
                             className="w-full h-full object-contain"
                           />
                         </div>
